@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Strata Tablet</string>
+    <string name="channel_work">Downloads and running answers</string>
+    <string name="channel_answers">Finished answers</string>
+    <string name="work_download">Downloading the model</string>
+    <string name="work_import">Copying the model</string>
+    <string name="work_check">Checking the model file</string>
+    <string name="work_answer">Writing an answer</string>
+    <string name="answer_ready">The answer is ready</string>
+    <string name="waiting_for_network">Waiting for the network</string>
+    <string name="pause">Pause</string>
+    <string name="cancel">Cancel</string>
+    <string name="stop">Stop</string>
+</resources>
