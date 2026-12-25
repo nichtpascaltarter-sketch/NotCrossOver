@@ -43,7 +43,7 @@ android {
 
     signingConfigs {
         if (signing.isNotEmpty()) create("release") {
-            storeFile = file(signing.getProperty("storeFile"))
+            storeFile = rootProject.file(signing.getProperty("storeFile"))
             storePassword = signing.getProperty("storePassword")
             keyAlias = signing.getProperty("keyAlias")
             keyPassword = signing.getProperty("keyPassword")

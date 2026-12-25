@@ -41,8 +41,8 @@ sdkmanager "platforms;android-37.2" "build-tools;36.1.0" "ndk;29.0.14206865" "cm
 ./gradlew :app:assembleRelease
 ```
 
-The release build is signed if there is a file `keystore.properties` in this folder with `storeFile`, `storePassword`, `keyAlias` and
-`keyPassword`. Never commit it. Android installs an update only if it is signed with the same key as the installed app.
+The release build is signed if there is a file `keystore.properties` in this folder with `storeFile` (a path from this folder),
+`storePassword`, `keyAlias` and `keyPassword`. Never commit it. Android installs an update only if it is signed with the same key as the installed app.
 
 `-Pstrata.abi=x86_64` builds the app for an emulator.
 
