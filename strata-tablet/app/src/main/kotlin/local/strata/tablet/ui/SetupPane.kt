@@ -40,17 +40,21 @@ import java.util.Locale
 import local.strata.tablet.data.ModelFile
 import local.strata.tablet.work.ModelRepository
 import local.strata.tablet.work.ModelState
+import local.strata.tablet.work.WorkService
 
 /** The first start: the model has to be downloaded once. */
 @Composable
 fun SetupPane(repository: ModelRepository, state: ModelState, onMenu: (() -> Unit)?) {
     val context = LocalContext.current
     var askMetered by remember { mutableStateOf(false) }
-    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        if (allowed && state.busy) WorkService.start(context)      // Android did not show the notification without the permission: once more
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? -> uri?.let(repository::import) }
 
-    // the notification shows the progress while another app is in front; the download works without it as well
-    fun askForNotifications() {
+    fun download() {
+        repository.download()
+        // the notification shows the progress while another app is in front; the download works without it as well
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
@@ -76,10 +80,7 @@ fun SetupPane(repository: ModelRepository, state: ModelState, onMenu: (() -> Uni
                             state.message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
                             if (state.done > 0) Bar(state.done, "${gb(state.done)} of ${gb(ModelFile.SIZE)} GB are already here")
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Button({
-                                    askForNotifications()
-                                    if (repository.metered()) askMetered = true else repository.download()
-                                }) {
+                                Button({ if (repository.metered()) askMetered = true else download() }) {
                                     Icon(Icons.Download, null, Modifier.size(20.dp))
                                     Text(if (state.done > 0) "Go on" else "Download", Modifier.padding(start = 8.dp))
                                 }
@@ -109,7 +110,7 @@ fun SetupPane(repository: ModelRepository, state: ModelState, onMenu: (() -> Uni
         onDismissRequest = { askMetered = false },
         title = { Text("Download over a limited connection?") },
         text = { Text("Android reports that this connection is metered, for example mobile data or a hotspot. The download needs ${gb(ModelFile.SIZE)} GB.") },
-        confirmButton = { TextButton({ askMetered = false; repository.download() }) { Text("Download anyway") } },
+        confirmButton = { TextButton({ askMetered = false; download() }) { Text("Download anyway") } },
         dismissButton = { TextButton({ askMetered = false }) { Text("Cancel") } },
     )
 }

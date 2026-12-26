@@ -12,6 +12,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import local.strata.tablet.work.Downloader
+import local.strata.tablet.work.ModelState
+import local.strata.tablet.work.Progress
 import local.strata.tablet.work.WrongFileException
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -114,6 +116,7 @@ class DownloaderTest {
             assertTrue(++rounds < 100)
             val d = downloader()
             val before = Downloader.stored(target, size.toLong())
+            assertEquals("counts what is already there from the start", before, d.bytes)
             trouble = { x, _, a, b ->                                    // slow enough to be interrupted
                 x.responseHeaders.add("Content-Range", "bytes $a-${b - 1}/$size")
                 x.sendResponseHeaders(206, b - a)
@@ -135,6 +138,20 @@ class DownloaderTest {
         }
         assertComplete()
         assertTrue("it was interrupted at least once", rounds > 1)
+    }
+
+    @Test fun whatTheUserSees() {
+        var at = 9_000_000_000                                            // a download that goes on
+        val p = Progress(at)
+        assertEquals("what was there before is not speed", ModelState.Downloading(at, 0, waiting = false), p.next(at))
+        at += 50_000_000
+        assertEquals(ModelState.Downloading(at, 50_000_000, waiting = false), p.next(at))
+        at += 30_000_000
+        assertEquals("the speed is smoothed", ModelState.Downloading(at, 47_000_000, waiting = false), p.next(at))
+        repeat(Progress.QUIET - 1) { assertFalse(p.next(at).waiting) }
+        repeat(3) { assertEquals("nothing arrives any more", ModelState.Downloading(at, 0, waiting = true), p.next(at)) }
+        at += 20_000_000
+        assertEquals(ModelState.Downloading(at, 20_000_000, waiting = false), p.next(at))
     }
 
     @Test fun anotherFileOnTheServer() {

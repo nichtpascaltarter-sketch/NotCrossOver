@@ -22,8 +22,8 @@ android {
         applicationId = "local.strata.tablet"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         // the engine is written for 64-bit ARM; -Pstrata.abi=x86_64 builds the app for an emulator instead
         ndk { abiFilters += providers.gradleProperty("strata.abi").getOrElse("arm64-v8a") }
         externalNativeBuild {

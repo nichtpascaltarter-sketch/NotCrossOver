@@ -37,6 +37,24 @@ sealed interface ModelState {
     val busy: Boolean get() = this is Downloading || this is Importing || this is Checking
 }
 
+/** Turns the number of bytes on the tablet, looked at once per second, into what the user sees of a download. */
+class Progress(private var last: Long) {
+    private var speed = 0.0
+    private var quiet = 0                                          // seconds without any data
+
+    fun next(now: Long): ModelState.Downloading {
+        val new = maxOf(0L, now - last)
+        last = now
+        quiet = if (new > 0) 0 else quiet + 1
+        speed = if (quiet >= QUIET) 0.0 else if (speed == 0.0) new.toDouble() else speed * 0.85 + new * 0.15
+        return ModelState.Downloading(now, speed.toLong(), waiting = quiet >= QUIET)
+    }
+
+    companion object {
+        const val QUIET = 6
+    }
+}
+
 /** Gets the model file onto the tablet: download, copy of an existing file, checksum. */
 class ModelRepository(private val context: Context, private val scope: CoroutineScope, private val onStart: () -> Unit) {
     private val target: File = ModelFile.file(context)
@@ -105,14 +123,10 @@ class ModelRepository(private val context: Context, private val scope: Coroutine
 
     private suspend fun withProgress(d: Downloader, run: suspend () -> Unit) {
         val ticker = scope.launch(Dispatchers.Default) {
-            var last = -1L
-            var speed = 0.0
+            val progress = Progress(d.bytes)
             while (isActive) {
-                val now = d.bytes
-                if (last >= 0) speed = if (speed == 0.0) (now - last).toDouble() else speed * 0.85 + maxOf(0L, now - last) * 0.15
-                if (now > 0 || last > 0) flow.value = ModelState.Downloading(now, speed.toLong(), waiting = false)
-                last = now
                 delay(1000)
+                flow.value = progress.next(d.bytes)
             }
         }
         try {

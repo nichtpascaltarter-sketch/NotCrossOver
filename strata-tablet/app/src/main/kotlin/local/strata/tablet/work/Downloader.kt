@@ -35,7 +35,7 @@ class Downloader(
     private val doneFile = File(target.path + ".part.done")
     private val chunks = ((size + CHUNK - 1) / CHUNK).toInt()
     private val state = ByteArray(chunks)                        // 0 missing, 1 being loaded, 2 done
-    private val received = AtomicLong(0)
+    private val received = AtomicLong(stored(target, size))       // so that a resumed download does not seem to start at zero
     private val cancelled = AtomicBoolean(false)
     private val failures = AtomicInteger(0)                      // in a row, without any data in between
     @Volatile private var fatal: IOException? = null
